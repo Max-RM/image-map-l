@@ -20,6 +20,7 @@ namespace ImageMap.WinForms
             _viewModel = viewModel;
             _preview = new GridPreviewPanel(viewModel.GridMaker);
             Text = "Create Image";
+            AppIcon.Apply(this);
             Width = 940;
             Height = 450;
             MinimumSize = new Size(560, 360);
@@ -80,6 +81,8 @@ namespace ImageMap.WinForms
             var cancel = new Button { Text = "Cancel", AutoSize = true, Padding = new Padding(5), Margin = new Padding(10, 0, 0, 0), DialogResult = DialogResult.Cancel };
             combined.Click += (_, _) => ExportCombined();
             separate.Click += (_, _) => ExportSeparate();
+            // Shown with Form.Show, so DialogResult alone does not close the window.
+            cancel.Click += (_, _) => Close();
             buttons.Controls.Add(combined);
             buttons.Controls.Add(separate);
             buttons.Controls.Add(cancel);

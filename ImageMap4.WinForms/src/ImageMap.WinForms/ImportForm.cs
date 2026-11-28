@@ -34,6 +34,7 @@ namespace ImageMap.WinForms
         public ImportForm()
         {
             Text = "Import";
+            AppIcon.Apply(this);
             Width = 500;
             Height = 640;
             MinimumSize = new Size(420, 520);

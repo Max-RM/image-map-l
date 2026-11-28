@@ -27,6 +27,7 @@ namespace ImageMap.WinForms
             _taken = taken;
             _count = count;
             Text = "Change map ID";
+            AppIcon.Apply(this);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;

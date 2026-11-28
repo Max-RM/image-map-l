@@ -42,14 +42,15 @@ namespace ImageMap.WinForms
         private readonly System.Drawing.Image _folderIcon = Assets.CreateFolderIcon();
         private ImportForm? _importWindow;
         private ImageExportForm? _imageWindow;
+        private MapCard? _menuCard;
         private bool _syncingSelection;
 
         public MainForm()
         {
             Text = "Image Map";
-            Width = 940;
-            Height = 540;
-            MinimumSize = new Size(700, 420);
+            Width = 980;
+            Height = 560;
+            MinimumSize = new Size(860, 460);
             Font = new Font("Segoe UI", 13.5f);
             StartPosition = FormStartPosition.CenterScreen;
             KeyPreview = true;
@@ -190,19 +191,11 @@ namespace ImageMap.WinForms
                 AutoSize = true,
                 Padding = new Padding(10, 5, 10, 5)
             };
-            var top = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Dock = DockStyle.Fill };
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            var top = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, Dock = DockStyle.Fill };
             _importTitle.Text = "Importing";
             _importTitle.AutoSize = true;
-            _importTitle.Margin = new Padding(0, 0, 0, 5);
-            var checks = new FlowLayoutPanel
-            {
-                AutoSize = true,
-                WrapContents = false,
-                FlowDirection = FlowDirection.LeftToRight,
-                Anchor = AnchorStyles.Right
-            };
+            _importTitle.Margin = new Padding(0, 0, 0, 2);
+            var checks = HeaderChecks();
             StyleHeaderCheck(_createMaps, "Create Items", 0);
             StyleHeaderCheck(_createStructures, "Create structures", 12);
             _createMaps.Checked = _vm.CreateMaps;
@@ -218,7 +211,7 @@ namespace ImageMap.WinForms
             checks.Controls.Add(_createMaps);
             checks.Controls.Add(_createStructures);
             top.Controls.Add(_importTitle, 0, 0);
-            top.Controls.Add(checks, 1, 0);
+            top.Controls.Add(checks, 0, 1);
 
             var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             _openButton.Text = "  Open";
@@ -262,12 +255,10 @@ namespace ImageMap.WinForms
                 AutoSize = true,
                 Padding = new Padding(10, 5, 10, 5)
             };
-            var top = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Dock = DockStyle.Fill };
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            var top = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, Dock = DockStyle.Fill };
             _existingTitle.Text = "In World";
             _existingTitle.AutoSize = true;
-            _existingTitle.Margin = new Padding(0, 0, 0, 5);
+            _existingTitle.Margin = new Padding(0, 0, 0, 2);
             StyleHeaderCheck(_showEmpty, "Show empty maps", 0);
             _showEmpty.Checked = _vm.ShowEmptyMaps;
             _showEmpty.CheckedChanged += (_, _) =>
@@ -276,8 +267,10 @@ namespace ImageMap.WinForms
                 _existingList.SetShowEmpty(_showEmpty.Checked);
                 UpdateExistingChrome();
             };
+            var emptyHost = HeaderChecks();
+            emptyHost.Controls.Add(_showEmpty);
             top.Controls.Add(_existingTitle, 0, 0);
-            top.Controls.Add(_showEmpty, 1, 0);
+            top.Controls.Add(emptyHost, 0, 1);
 
             _generateStructure.Text = "Generate Structure";
             _generateStructure.AutoSize = true;
@@ -293,6 +286,8 @@ namespace ImageMap.WinForms
         {
             _importList.ContextMenuStrip = _importMenu;
             _existingList.ContextMenuStrip = _existingMenu;
+            _importList.ContextRequested += (_, card) => _menuCard = card;
+            _existingList.ContextRequested += (_, card) => _menuCard = card;
             _importList.Bind(_vm.ImportingMaps);
             _existingList.Bind(_vm.ExistingMaps);
             _existingList.SetShowEmpty(_vm.ShowEmptyMaps);
@@ -324,7 +319,7 @@ namespace ImageMap.WinForms
                     OpenFolder(world.Folder);
             });
 
-            var importPreview = _importMenu.Items.Add("Preview", null, (_, _) => Preview(_importList.FirstSelected));
+            var importPreview = _importMenu.Items.Add("Preview", null, (_, _) => Preview(_importList));
             var importChange = _importMenu.Items.Add("Change ID", null, (_, _) => ChangeIds(_vm.ImportingMaps));
             var importDiscard = _importMenu.Items.Add("Discard", null, (_, _) => _vm.DiscardSelected(_vm.ImportingMaps));
             var importExport = _importMenu.Items.Add("Export image", null, (_, _) => ExportImage(_vm.ImportingMaps));
@@ -337,7 +332,7 @@ namespace ImageMap.WinForms
                 importExport.Enabled = any;
             };
 
-            var existingPreview = _existingMenu.Items.Add("Preview", null, (_, _) => Preview(_existingList.FirstSelected));
+            var existingPreview = _existingMenu.Items.Add("Preview", null, (_, _) => Preview(_existingList));
             var existingChange = _existingMenu.Items.Add("Change ID", null, (_, _) => ChangeIds(_vm.ExistingMaps));
             var openFile = new ToolStripMenuItem("Open file");
             openFile.Click += (_, _) => OpenMapFile(_existingList.FirstSelected);
@@ -457,34 +452,28 @@ namespace ImageMap.WinForms
                 _bedrockList.SelectedIndex = -1;
         }
 
+        private static FlowLayoutPanel HeaderChecks()
+        {
+            return new FlowLayoutPanel
+            {
+                AutoSize = true,
+                WrapContents = true,
+                FlowDirection = FlowDirection.LeftToRight,
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 0, 0, 4)
+            };
+        }
+
         private static void StyleHeaderCheck(CheckBox box, string text, int leftMargin)
         {
             box.Text = text;
-            box.AutoSize = false;
-            box.Height = 24;
-            box.Width = Math.Max(140, TextRenderer.MeasureText(text, new Font("Segoe UI", 12f)).Width + 24);
+            box.AutoSize = true;
             box.Font = new Font("Segoe UI", 12f);
-            box.CheckAlign = ContentAlignment.MiddleLeft;
-            box.TextAlign = ContentAlignment.MiddleLeft;
-            box.Padding = Padding.Empty;
-            box.Margin = new Padding(leftMargin, 0, 0, 0);
+            box.Margin = new Padding(leftMargin, 0, 16, 0);
             box.FlatStyle = FlatStyle.System;
         }
 
-        private void TrySetIcon()
-        {
-            try
-            {
-                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icon.ico");
-                if (File.Exists(path))
-                    Icon = new Icon(path);
-                else
-                    Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            }
-            catch
-            {
-            }
-        }
+        private void TrySetIcon() => AppIcon.Apply(this);
 
         private bool TryOpenWorld(World world)
         {
@@ -647,11 +636,19 @@ namespace ImageMap.WinForms
             }
         }
 
-        private void Preview(Map? map)
+        private void Preview(MapListPanel list)
         {
-            if (map == null)
+            var maps = list.SelectedMaps.ToList();
+            if (maps.Count == 0)
                 return;
-            using var form = new PreviewForm(map);
+            int start = 0;
+            if (_menuCard != null)
+            {
+                int index = maps.FindIndex(map => ReferenceEquals(map, _menuCard.Map));
+                if (index >= 0)
+                    start = index;
+            }
+            using var form = new PreviewForm(maps, start);
             form.ShowDialog(this);
         }
 
@@ -916,10 +913,17 @@ namespace ImageMap.WinForms
                 Text = "  " + text,
                 Image = _folderIcon,
                 TextImageRelation = TextImageRelation.ImageBeforeText,
+                TextAlign = ContentAlignment.MiddleCenter,
+                ImageAlign = ContentAlignment.MiddleCenter,
                 Dock = DockStyle.Fill,
-                Height = 36,
-                Padding = new Padding(5)
+                AutoSize = true,
+                Padding = new Padding(8, 6, 8, 8),
+                Margin = new Padding(0),
+                UseVisualStyleBackColor = true
             };
+            int textHeight = TextRenderer.MeasureText(text, Font).Height;
+            int content = Math.Max(textHeight, _folderIcon.Height);
+            button.MinimumSize = new Size(0, content + button.Padding.Vertical + 8);
             button.Click += click;
             return button;
         }

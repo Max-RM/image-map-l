@@ -18,6 +18,7 @@ namespace ImageMap.WinForms
         {
             _parent = parent;
             Text = "Add maps to inventory";
+            AppIcon.Apply(this);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;

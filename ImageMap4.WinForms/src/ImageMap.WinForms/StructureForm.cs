@@ -40,6 +40,7 @@ namespace ImageMap.WinForms
             _maps = maps;
 
             Text = "Generate Structure";
+            AppIcon.Apply(this);
             FormBorderStyle = FormBorderStyle.Sizable;
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;

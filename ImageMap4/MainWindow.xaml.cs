@@ -83,11 +83,20 @@ public partial class MainWindow : Window, IDropTarget
                     ViewModel.AutoIDs(x, selected);
             }
         });
-        PreviewCommand = new RelayCommand<Selectable<Map>>(x =>
+        PreviewCommand = new RelayCommand<Selectable<Map>>(clicked =>
         {
-            if (x == null)
+            if (clicked == null)
                 return;
-            var window = new PreviewWindow(x.Item) { Owner = this };
+            var source = ViewModel.ImportingMaps.Contains(clicked)
+                ? ViewModel.ImportingMaps
+                : ViewModel.ExistingMaps;
+            var selected = source.Where(item => item.IsSelected).Select(item => item.Item).ToList();
+            if (!selected.Contains(clicked.Item))
+                selected.Insert(0, clicked.Item);
+            int start = selected.FindIndex(map => ReferenceEquals(map, clicked.Item));
+            if (start < 0)
+                start = 0;
+            var window = new PreviewWindow(selected, start) { Owner = this };
             window.ShowDialog();
         });
         AddToInventoryCommand = new RelayCommand<IList<Selectable<Map>>>(x =>

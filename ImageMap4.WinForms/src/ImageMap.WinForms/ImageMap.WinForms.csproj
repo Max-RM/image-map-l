@@ -52,7 +52,7 @@
 
   <Target Name="CopyNetStandardFacade" AfterTargets="Build">
     <PropertyGroup>
-      <_NetStandardFacade>$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2\Facades\netstandard.dll</_NetStandardFacade>
+      <_NetStandardFacade>$(windir)\Microsoft.NET\Framework\v4.0.30319\netstandard.dll</_NetStandardFacade>
     </PropertyGroup>
     <Copy SourceFiles="$(_NetStandardFacade)"
           DestinationFolder="$(OutputPath)"

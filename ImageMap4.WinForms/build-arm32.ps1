@@ -1,9 +1,10 @@
-# ARM32 build for Windows RT / Surface RT (same path as MCCToolChestPE).
-# Output: Publish\ImageMap_win-arm32
+# ARM32 build for Windows 10 ARM32 (and Windows 11 ARM64 through 23H2).
+# Output: Publish\ImageMap_win-arm32  (GUI + ImageMap-cmd)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $root
 $proj = Join-Path $root "src\ImageMap.WinForms\ImageMap.WinForms.csproj"
+$cli = Join-Path $root "src\ImageMap.Cli\ImageMap.Cli.csproj"
 $publishRoot = Join-Path $repoRoot "Publish"
 $dest = Join-Path $publishRoot "ImageMap_win-arm32"
 
@@ -43,11 +44,16 @@ if (-not $msbuild) {
 
 dotnet restore $proj --force | Out-Host
 if (Test-Path $msbuild) {
-    Write-Host "Building ARM32 with MSBuild: $msbuild"
+    Write-Host "Building ARM32 GUI with MSBuild: $msbuild"
     & $msbuild $proj /t:Rebuild /p:Configuration=Release /p:Platform=ARM /restore /v:minimal
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Write-Host "Building ARM32 CLI with MSBuild"
+    & $msbuild $cli /t:Rebuild /p:Configuration=Release /p:Platform=ARM /restore /v:minimal
 } else {
     Write-Host "MSBuild not found, falling back to dotnet build"
     dotnet build $proj -c Release -p:Platform=ARM -p:PlatformTarget=ARM
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    dotnet build $cli -c Release -p:Platform=ARM -p:PlatformTarget=ARM
 }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -104,14 +110,42 @@ Get-ChildItem $out -File | Where-Object {
     $_.Name -notmatch '^leveldb_mcpe_' -and $_.Name -ne 'zlib.dll' -and $_.Name -ne 'leveldb.dll'
 } | Copy-Item -Destination $dest -Force
 
+$cliOutCandidates = @(
+    (Join-Path $root "src\ImageMap.Cli\bin\ARM\Release\net472"),
+    (Join-Path $root "src\ImageMap.Cli\bin\Release\net472")
+)
+$cliOut = $cliOutCandidates | Where-Object { Test-Path (Join-Path $_ "ImageMap-cmd.exe") } | Select-Object -First 1
+if (-not $cliOut) {
+    Write-Error "ImageMap-cmd.exe not found after ARM32 build"
+    exit 1
+}
+$cmd = Join-Path $cliOut "ImageMap-cmd.exe"
+$cmdMachine = Get-PeMachine $cmd
+Write-Host ("ImageMap-cmd.exe PE machine: {0} (0x{1:X4})" -f (Get-PeName $cmdMachine), $cmdMachine)
+if ($cmdMachine -ne 0x01c4) {
+    Write-Error "ARM32 build produced wrong architecture for ImageMap-cmd.exe: expected ARMNT (0x01C4), got $(Get-PeName $cmdMachine)."
+    exit 1
+}
+Copy-Item $cmd (Join-Path $dest "ImageMap-cmd.exe") -Force
+Get-ChildItem $cliOut -File | Where-Object { $_.Extension -in ".pdb", ".config" -and $_.Name -like "ImageMap-cmd*" } |
+    Copy-Item -Destination $dest -Force
+
 Copy-Item $armLeveldb (Join-Path $dest "leveldb_mcpe_win_arm.dll") -Force
 Copy-Item $armLeveldb (Join-Path $dest "leveldb.dll") -Force
 Copy-Item $zlib (Join-Path $dest "zlib.dll") -Force
 
-$facade = "${env:ProgramFiles(x86)}\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2\Facades\netstandard.dll"
-if ((Test-Path $facade) -and -not (Test-Path (Join-Path $dest "netstandard.dll"))) {
-    Copy-Item $facade $dest -Force
+# The targeting-pack facade is a reference assembly and the ARM32 CLR refuses to execute it.
+$facade = Join-Path $env:WINDIR "Microsoft.NET\Framework\v4.0.30319\netstandard.dll"
+if (-not (Test-Path -LiteralPath $facade)) {
+    Write-Error "Runtime netstandard.dll not found: $facade"
+    exit 1
 }
+$facadeText = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($facade)).Replace("ContractReferenceAssemblyAttribute", "")
+if ($facadeText.Contains("ReferenceAssemblyAttribute")) {
+    Write-Error "netstandard.dll is a reference assembly and cannot be shipped: $facade"
+    exit 1
+}
+Copy-Item -LiteralPath $facade -Destination (Join-Path $dest "netstandard.dll") -Force
 
 Write-Host ""
 Write-Host "ARM32 build succeeded."

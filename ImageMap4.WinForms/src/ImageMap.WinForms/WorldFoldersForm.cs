@@ -26,7 +26,7 @@ namespace ImageMap.WinForms
             MinimumSize = new Size(480, 320);
             StartPosition = FormStartPosition.CenterParent;
             Font = new Font("Segoe UI", 10f);
-            Icon = SystemIcons.Application;
+            AppIcon.Apply(this);
 
             var layout = new TableLayoutPanel
             {

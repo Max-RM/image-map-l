@@ -9,7 +9,10 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <PlatformTarget>ARM</PlatformTarget>
+    <Platforms>AnyCPU;x86;x64;ARM</Platforms>
+    <PlatformTarget Condition="'$(Platform)' == 'ARM'">ARM</PlatformTarget>
+    <PlatformTarget Condition="'$(Platform)' == 'x86'">x86</PlatformTarget>
+    <PlatformTarget Condition="'$(Platform)' == 'x64'">x64</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
@@ -25,5 +28,15 @@
       <Link>zlib.dll</Link>
     </Content>
   </ItemGroup>
+
+  <Target Name="CopyNetStandardFacade" AfterTargets="Build">
+    <PropertyGroup>
+      <_NetStandardFacade>$(windir)\Microsoft.NET\Framework\v4.0.30319\netstandard.dll</_NetStandardFacade>
+    </PropertyGroup>
+    <Copy SourceFiles="$(_NetStandardFacade)"
+          DestinationFolder="$(OutputPath)"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_NetStandardFacade)')" />
+  </Target>
 
 </Project>

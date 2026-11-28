@@ -23,13 +23,14 @@ This repository is a fork of [tryashtar/image-map](https://github.com/tryashtar/
 ## Requirements
 
 - Windows 10 or Windows 11 for the WPF GUI.
-- .NET 6 Desktop Runtime for framework-dependent GUI builds, or .NET 6 Runtime for the CLI.
+- Windows 10 ARM32 (also Windows 11 ARM64 through 23H2) for the WinForms GUI and `ImageMap-cmd.exe` in `Publish\ImageMap_win-arm32`.
+- .NET 6 Desktop Runtime for framework-dependent GUI builds, or .NET 6 Runtime for the net6 CLI. The ARM32 build uses .NET Framework 4.7.2 instead.
 - Self-contained builds do not require a separately installed .NET runtime.
 - Java worlds should be closed before writing. Bedrock worlds should also be closed in Minecraft before writing.
 
 Always back up a world before modifying it.
 
-The build targets are `win-x64`, `win-x86`, `win-arm64`, and `linux-x64`. The Linux target contains the CLI only because the WPF GUI is Windows-only. Windows ARM32 (Surface RT / Windows 10 ARM) uses a separate .NET Framework WinForms tree in `ImageMap4.WinForms`.
+The build targets are `win-x64`, `win-x86`, `win-arm64`, `win-arm32`, and `linux-x64`. The Linux target contains the CLI only because the WPF GUI is Windows-only. Windows 10 ARM32 uses a separate .NET Framework WinForms tree in `ImageMap4.WinForms`, and that folder includes `ImageMap-cmd.exe` with the same commands as the other builds.
 
 ## Using the GUI
 
@@ -202,7 +203,7 @@ scripts\Package-All.ps1
 
 Framework-dependent builds are written to `Publish\ImageMap_<rid>`. Self-contained builds are written to `Publish\ImageMap_SelfContained_<rid>`. `Package-All.ps1` creates `Archives\ImageMap-<rid>.zip` and `Archives\ImageMap-SelfContained-<rid>.zip` for each built target. Pass `-SkipSelfContained` to package only the framework-dependent builds.
 
-The WPF GUI is built only for Windows net6 targets. The `linux-x64` target builds the CLI only. `Build-All.ps1` also builds WinForms ARM32 into `Publish\ImageMap_win-arm32`. The same ARM32 output can be built alone with `scripts\Build-win-arm32.ps1`.
+The WPF GUI is built only for Windows net6 targets. The `linux-x64` target builds the CLI only. `Build-All.ps1` also builds WinForms ARM32 into `Publish\ImageMap_win-arm32` (`ImageMap.exe` and `ImageMap-cmd.exe`). The same ARM32 output can be built alone with `scripts\Build-win-arm32.ps1`.
 
 ## Notes
 

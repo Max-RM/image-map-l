@@ -5,23 +5,38 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ImageMap4"
         mc:Ignorable="d"
-        Title="{Binding ID, StringFormat=map_{0}}"
+        Title="{Binding Title}"
         Height="600"
         Width="600"
         MinHeight="240"
-        MinWidth="240"
+        MinWidth="360"
         FontSize="16"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterOwner"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Loaded="Window_Loaded">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Shared.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="VisibleWhenMultiple"
+                   TargetType="FrameworkElement">
+                <Setter Property="Visibility"
+                        Value="Collapsed" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HasMultiple}"
+                                 Value="True">
+                        <Setter Property="Visibility"
+                                Value="Visible" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
     <Grid Background="LightGray">
         <Grid.RowDefinitions>
             <RowDefinition />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Viewbox Grid.Row="0"
@@ -31,14 +46,99 @@
                   Height="512">
                 <Image Source="{StaticResource ItemFrame}"
                        RenderOptions.BitmapScalingMode="NearestNeighbor" />
-                <local:MapPreview DataContext="{Binding Data}" />
+                <local:MapPreview DataContext="{Binding Current.Data}" />
             </Grid>
         </Viewbox>
-        <Button Grid.Row="1"
+        <Grid Grid.Row="1"
+              Background="DimGray"
+              Margin="0"
+              Style="{StaticResource VisibleWhenMultiple}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0"
+                    Content="‹"
+                    Command="{Binding PreviousCommand}"
+                    FontSize="22"
+                    FontWeight="Bold"
+                    MinWidth="44"
+                    MinHeight="88"
+                    Margin="6,6,2,6"
+                    VerticalAlignment="Center" />
+            <ScrollViewer x:Name="ThumbScroll"
+                          Grid.Column="1"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Disabled"
+                          Background="DimGray">
+                <ItemsControl x:Name="Thumbs"
+                              ItemsSource="{Binding Maps}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Width="72"
+                                    Height="72"
+                                    Margin="6,8,0,8"
+                                    BorderBrush="Black"
+                                    BorderThickness="1"
+                                    Cursor="Hand">
+                                <Border.InputBindings>
+                                    <MouseBinding Gesture="LeftClick"
+                                                  Command="{Binding DataContext.SwitchCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                  CommandParameter="{Binding}" />
+                                </Border.InputBindings>
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background"
+                                                Value="LightGray" />
+                                        <Setter Property="Padding"
+                                                Value="0" />
+                                        <Style.Triggers>
+                                            <DataTrigger Value="True">
+                                                <DataTrigger.Binding>
+                                                    <MultiBinding Converter="{StaticResource EqualityConverter}">
+                                                        <Binding />
+                                                        <Binding Path="DataContext.Current"
+                                                                 RelativeSource="{RelativeSource AncestorType=Window}" />
+                                                    </MultiBinding>
+                                                </DataTrigger.Binding>
+                                                <Setter Property="Background"
+                                                        Value="LightGreen" />
+                                                <Setter Property="Padding"
+                                                        Value="4" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Image Source="{Binding Data.Image, Converter={StaticResource ImageSharpConverter}}"
+                                       Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <Button Grid.Column="2"
+                    Content="›"
+                    Command="{Binding NextCommand}"
+                    FontSize="22"
+                    FontWeight="Bold"
+                    MinWidth="44"
+                    MinHeight="88"
+                    Margin="2,6,6,6"
+                    VerticalAlignment="Center" />
+        </Grid>
+        <Button Grid.Row="2"
                 Content="Close"
                 Padding="30,5"
                 Margin="0,10,0,10"
                 HorizontalAlignment="Center"
+                IsCancel="True"
                 Click="Close_Click" />
     </Grid>
 </Window>
